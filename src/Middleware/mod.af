@@ -72,7 +72,7 @@ private fn after(const Server server, const HTTPMessage req, const HTTPResponse 
   return response;
 };
 
-export fn hooks(const Server server) -> unordered_map::<adr, adr> {
+export fn hooks() -> unordered_map::<adr, adr> {
   const let map = new unordered_map::<adr, adr>();
   map.set("beforeMeta", before);
   map.set("afterMeta", after);
