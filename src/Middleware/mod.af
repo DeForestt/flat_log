@@ -1,0 +1,80 @@
+.needs <std>
+
+import Server from "HTTP/Server";
+import HTTPMessage, HTTPResponse from "HTTP";
+import {methodToString} from "HTTP" under http;
+import unordered_map from "Collections/unordered_map";
+import LogLevel from "../Logger";
+import {getLogger} from "../Logger" under logger;
+import uni_string from "uni_string";
+import string from "String";
+import vector from "Collections/Vector";
+import {len, str_comp} from "strings" under strings;
+
+private const adr INFO_TAG = "__flat_log_loging_info_hook";
+private const adr DEBUG_TAG = "__flat_log_loging_debug_hook";
+private const adr WARNING_TAG = "__flat_log_loging_warning_hook";
+private const adr ERROR_TAG = "__flat_log_loging_error_hook";
+private const adr DYNAMIC_TAG = "__flat_log_loging_dynamic_hook";
+
+private fn hasTag(const vector::<uni_string> metadata, const adr tag) -> bool {
+  const int tagLength = strings.len(tag);
+  for mutable usize i = 0; i < metadata.count(); i = i + 1 {
+    const uni_string value = metadata.get(i).expect("endpoint metadata index invalid");
+    if value.len() == tagLength {
+      if strings.str_comp(value.cstr(), tag) == 1 return true;
+    };
+  };
+  return false;
+};
+
+// Keep the original INFO tag stable for endpoints already using it.
+export fn INFO() -> uni_string { return new uni_string(INFO_TAG); };
+export fn DEBUG() -> uni_string { return new uni_string(DEBUG_TAG); };
+export fn WARNING() -> uni_string { return new uni_string(WARNING_TAG); };
+export fn ERROR() -> uni_string { return new uni_string(ERROR_TAG); };
+export fn DYNAMIC() -> uni_string { return new uni_string(DYNAMIC_TAG); };
+
+private fn responseLevel(const string code) -> LogLevel {
+  if code.len() == 3 {
+    if code.at(1) >= '0' {
+      if code.at(1) <= '9' {
+        if code.at(2) >= '0' {
+          if code.at(2) <= '9' {
+            if code.at(0) == '4' return LogLevel.Warn;
+            if code.at(0) == '5' return LogLevel.Error;
+          };
+        };
+      };
+    };
+  };
+  return LogLevel.Info;
+};
+
+private fn before(const Server server, const HTTPMessage req, const vector::<uni_string> metadata) -> loan HTTPMessage {
+  if hasTag(metadata, INFO_TAG) logger.getLogger().log(LogLevel.Info, `[{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, DEBUG_TAG) logger.getLogger().log(LogLevel.Debug, `[{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, WARNING_TAG) logger.getLogger().log(LogLevel.Warn, `[{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, ERROR_TAG) logger.getLogger().log(LogLevel.Error, `[{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, DYNAMIC_TAG) logger.getLogger().log(LogLevel.Info, `[{http.methodToString(req.method)}] {req.endpoint}`);
+  return req;
+};
+
+private fn after(const Server server, const HTTPMessage req, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
+  if hasTag(metadata, INFO_TAG) logger.getLogger().log(LogLevel.Info, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  if hasTag(metadata, DEBUG_TAG) logger.getLogger().log(LogLevel.Debug, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  if hasTag(metadata, WARNING_TAG) logger.getLogger().log(LogLevel.Warn, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  if hasTag(metadata, ERROR_TAG) logger.getLogger().log(LogLevel.Error, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  if hasTag(metadata, DYNAMIC_TAG) {
+    const string code = response.getStatusCode();
+    logger.getLogger().log(responseLevel(code), `[{http.methodToString(req.method)}] {req.endpoint} {code} {response.getStatusMessage()}`);
+  };
+  return response;
+};
+
+export fn hooks(const Server server) -> unordered_map::<adr, adr> {
+  const let map = new unordered_map::<adr, adr>();
+  map.set("beforeMeta", before);
+  map.set("afterMeta", after);
+  return map;
+};
