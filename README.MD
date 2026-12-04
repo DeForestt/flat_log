@@ -146,3 +146,30 @@ Feel free to contribute to this library by improving its functionality or adding
 ## License
 
 This library is open-sourced and licensed under the MIT License.
+## HTTP middleware
+
+Register `hooks` as an HTTP `Middleware` implementation and add a logging tag
+ to each endpoint that should be logged. For example:
+
+```aflat
+import Middleware from "HTTP/Middleware";
+import {hooks, INFO} from "./flat_log/Middleware" under logging;
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
+
+// In the server setup:
+const let middleware = new Middleware(logging.hooks, $server);
+const let metadata = new vector::<uni_string>();
+metadata.push_back(logging.INFO());
+// Pass $metadata as the endpoint's metadata argument.
+```
+
+`INFO()`, `DEBUG()`, `WARNING()`, and `ERROR()` select the log level for
+both the request and its response. Multiple tags produce a log at each
+selected level, subject to `LOG_LEVEL`. Endpoints without a logging tag do not
+produce middleware logs. Hooks run only for matched endpoints.
+
+`DYNAMIC()` logs the request at INFO and chooses the response level from its
+HTTP status: 4xx uses WARNING, 5xx uses ERROR, and all other or invalid status
+codes use INFO. Like the fixed-level tags, it can be combined with other tags;
+each selected tag produces its own log entry.
