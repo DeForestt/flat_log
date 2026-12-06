@@ -1,6 +1,6 @@
 .needs <std>
-import string from "String";
-import { print } from "String" under str;
+import uni_string from "uni_string";
+import { print } from "uni_string" under uni;
 import {envVar} from "System" under sys;
 import { Now } from "DateTime" under dt;
 import DateTime from "DateTime";
@@ -12,28 +12,28 @@ enum LogLevel {
   Error,
 };
 
-private string logLevelToString(LogLevel level) {
+private fn logLevelToString(LogLevel level) -> local uni_string {
   if level == LogLevel.Info {
-    return `INFO`;
+    return uni_string("INFO");
   } else if level == LogLevel.Debug {
-    return `DEBUG`;
+    return uni_string("DEBUG");
   } else if level == LogLevel.Warn {
-    return `WARNING`;
+    return uni_string("WARNING");
   } else if level == LogLevel.Error {
-    return `ERROR`;
+    return uni_string("ERROR");
   } else {
-    return `UNKNOWN`;
+    return uni_string("UNKNOWN");
   };
 };
 
-private LogLevel logLevelFromString(string level) {
-  if level == "INFO" {
+private fn logLevelFromString(const uni_string level) -> LogLevel {
+  if level.equals("INFO") {
     return LogLevel.Info;
-  } else if level == "DEBUG" {
+  } else if level.equals("DEBUG") {
     return LogLevel.Debug;
-  } else if level == "WARNING" {
+  } else if level.equals("WARNING") {
     return LogLevel.Warn;
-  } else if level == "ERROR" {
+  } else if level.equals("ERROR") {
     return LogLevel.Error;
   } else {
     return LogLevel.Info;
@@ -43,17 +43,17 @@ private LogLevel logLevelFromString(string level) {
 // Logger singleton
 shared class Logger {
   public mutable LogLevel level = LogLevel.Info;
-  
+
   private fn init() -> Self {
     return my;
   };
 
-  public bool log(LogLevel level, string message) {
+  public bool log(LogLevel level, const uni_string message) {
     if level >= my.level {
-      string lls = logLevelToString(level);
+      const uni_string lls = logLevelToString(level);
       let now = dt.Now();
-      string date_string = `{now.getYear()}-{now.getMonth()}-{now.getDay()} {now.getHour()}:{now.getMinute()}:{now.getSecond()}`;
-      str.print(`[{date_string}] [{lls}] {message}\n`);
+      const uni_string date_string = `{now.getYear()}-{now.getMonth()}-{now.getDay()} {now.getHour()}:{now.getMinute()}:{now.getSecond()}`;
+      uni.print(`[{date_string}] [{lls}] {message}\n`);
       return true;
     };
 
@@ -67,9 +67,8 @@ export fn getLogger() -> Logger {
   if logger == NULL {
     logger = new Logger();
     adr level = sys.envVar("LOG_LEVEL");
-    logger.level = logLevelFromString(
-      if level == NULL "INFO" else level
-    );
+    const uni_string levelName = new uni_string(if level == NULL "INFO" else level);
+    logger.level = logLevelFromString(levelName);
   };
   return logger;
 };
