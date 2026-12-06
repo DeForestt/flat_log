@@ -7,7 +7,6 @@ import unordered_map from "Collections/unordered_map";
 import LogLevel from "../Logger";
 import {getLogger} from "../Logger" under logger;
 import uni_string from "uni_string";
-import string from "String";
 import vector from "Collections/Vector";
 import {len, str_comp} from "strings" under strings;
 
@@ -35,7 +34,7 @@ export fn WARNING() -> uni_string { return new uni_string(WARNING_TAG); };
 export fn ERROR() -> uni_string { return new uni_string(ERROR_TAG); };
 export fn DYNAMIC() -> uni_string { return new uni_string(DYNAMIC_TAG); };
 
-private fn responseLevel(const string code) -> LogLevel {
+private fn responseLevel(const uni_string code) -> LogLevel {
   if code.len() == 3 {
     if code.at(1) >= '0' {
       if code.at(1) <= '9' {
@@ -66,7 +65,7 @@ private fn after(const Server server, const HTTPMessage req, const HTTPResponse 
   if hasTag(metadata, WARNING_TAG) logger.getLogger().log(LogLevel.Warn, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
   if hasTag(metadata, ERROR_TAG) logger.getLogger().log(LogLevel.Error, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
   if hasTag(metadata, DYNAMIC_TAG) {
-    const string code = response.getStatusCode();
+    const uni_string code = response.getStatusCode();
     logger.getLogger().log(responseLevel(code), `[{http.methodToString(req.method)}] {req.endpoint} {code} {response.getStatusMessage()}`);
   };
   return response;
