@@ -1,26 +1,21 @@
 .needs <std>
 
-import string from "String";
-import { print } from "String" under str;
-import {envVar} from "System" under sys;
-import { Now } from "DateTime" under dt;
-import DateTime from "DateTime";
+import uni_string from "uni_string";
 import LogLevel, Logger from "./Logger";
 import { getLogger } from "./Logger" under logger;
 
-export fn info(const string message) {
+export fn info(const uni_string message) {
   return logger.getLogger().log(LogLevel.Info, message);
 };
 
-export fn debug(const string message) {
+export fn debug(const uni_string message) {
   return logger.getLogger().log(LogLevel.Debug, message);
 };
 
-export fn warning(const string message) {
+export fn warning(const uni_string message) {
   return logger.getLogger().log(LogLevel.Warn, message);
 };
 
-export fn error(const string message) {
+export fn error(const uni_string message) {
   return logger.getLogger().log(LogLevel.Error, message);
 };
-
