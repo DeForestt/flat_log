@@ -63,7 +63,7 @@ shared class Logger {
 
 mutable Logger logger = NULL;
 
-export fn getLogger() -> Logger {
+export fn getLogger() -> loan Logger {
   if logger == NULL {
     logger = new Logger();
     adr level = sys.envVar("LOG_LEVEL");
