@@ -173,3 +173,11 @@ produce middleware logs. Hooks run only for matched endpoints.
 HTTP status: 4xx uses WARNING, 5xx uses ERROR, and all other or invalid status
 codes use INFO. Like the fixed-level tags, it can be combined with other tags;
 each selected tag produces its own log entry.
+
+For each logged request, the middleware generates a UUIDv4 and includes it as
+`request_id` in both request and response log entries. The ID is stored on the
+request as `X-Flat-Log-Request-Id`, replacing any incoming value; handlers can
+read it with `req.getHeader("X-Flat-Log-Request-Id")`. Preserve this header
+through the request lifecycle to keep the logs correlated. UUID generation uses
+the operating system random source and requires Linux. If UUID generation fails,
+the request ID is `unknown` in both log entries.

@@ -1,6 +1,7 @@
 .needs <std>
 
 import Server from "HTTP/Server";
+import {uuid_v4} from "Crypto" under crypto;
 import HTTPMessage, HTTPResponse from "HTTP";
 import {methodToString} from "HTTP" under http;
 import unordered_map from "Collections/unordered_map";
@@ -51,22 +52,33 @@ private fn responseLevel(const uni_string code) -> LogLevel {
 };
 
 private fn before(const Server server, const HTTPMessage req, const vector::<uni_string> metadata) -> loan HTTPMessage {
-  if hasTag(metadata, INFO_TAG) logger.getLogger().log(LogLevel.Info, `[{http.methodToString(req.method)}] {req.endpoint}`);
-  if hasTag(metadata, DEBUG_TAG) logger.getLogger().log(LogLevel.Debug, `[{http.methodToString(req.method)}] {req.endpoint}`);
-  if hasTag(metadata, WARNING_TAG) logger.getLogger().log(LogLevel.Warn, `[{http.methodToString(req.method)}] {req.endpoint}`);
-  if hasTag(metadata, ERROR_TAG) logger.getLogger().log(LogLevel.Error, `[{http.methodToString(req.method)}] {req.endpoint}`);
-  if hasTag(metadata, DYNAMIC_TAG) logger.getLogger().log(LogLevel.Info, `[{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, INFO_TAG) | hasTag(metadata, DEBUG_TAG) | hasTag(metadata, WARNING_TAG) | hasTag(metadata, ERROR_TAG) | hasTag(metadata, DYNAMIC_TAG) {
+    const let generated = crypto.uuid_v4();
+    if generated.isOk() {
+      const uni_string requestId = generated.unwrap();
+      req.addHeader("X-Flat-Log-Request-Id", requestId.cstr());
+    } else {
+      req.addHeader("X-Flat-Log-Request-Id", "unknown");
+    };
+  };
+  const uni_string requestId = req.getHeader("X-Flat-Log-Request-Id").or(new uni_string(""));
+  if hasTag(metadata, INFO_TAG) logger.getLogger().log(LogLevel.Info, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, DEBUG_TAG) logger.getLogger().log(LogLevel.Debug, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, WARNING_TAG) logger.getLogger().log(LogLevel.Warn, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, ERROR_TAG) logger.getLogger().log(LogLevel.Error, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint}`);
+  if hasTag(metadata, DYNAMIC_TAG) logger.getLogger().log(LogLevel.Info, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint}`);
   return req;
 };
 
 private fn after(const Server server, const HTTPMessage req, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
-  if hasTag(metadata, INFO_TAG) logger.getLogger().log(LogLevel.Info, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
-  if hasTag(metadata, DEBUG_TAG) logger.getLogger().log(LogLevel.Debug, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
-  if hasTag(metadata, WARNING_TAG) logger.getLogger().log(LogLevel.Warn, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
-  if hasTag(metadata, ERROR_TAG) logger.getLogger().log(LogLevel.Error, `[{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  const uni_string requestId = req.getHeader("X-Flat-Log-Request-Id").or(new uni_string(""));
+  if hasTag(metadata, INFO_TAG) logger.getLogger().log(LogLevel.Info, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  if hasTag(metadata, DEBUG_TAG) logger.getLogger().log(LogLevel.Debug, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  if hasTag(metadata, WARNING_TAG) logger.getLogger().log(LogLevel.Warn, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
+  if hasTag(metadata, ERROR_TAG) logger.getLogger().log(LogLevel.Error, `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint} {response.getStatusCode()} {response.getStatusMessage()}`);
   if hasTag(metadata, DYNAMIC_TAG) {
     const uni_string code = response.getStatusCode();
-    logger.getLogger().log(responseLevel(code), `[{http.methodToString(req.method)}] {req.endpoint} {code} {response.getStatusMessage()}`);
+    logger.getLogger().log(responseLevel(code), `[request_id={requestId}] [{http.methodToString(req.method)}] {req.endpoint} {code} {response.getStatusMessage()}`);
   };
   return response;
 };

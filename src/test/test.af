@@ -1,9 +1,35 @@
 .needs <std>
 
-import LogLevel from "../Logger";
-import {getLogger} from "../Logger" under logger;
+import HTTPMessage, HTTPResponse from "HTTP";
+import uni_string from "uni_string";
+import vector from "Collections/Vector";
+import {hooks, INFO, DYNAMIC} from "../Middleware" under logging;
 
 int main() {
-	logger.getLogger().log(LogLevel.Info, "This is a test");
-	return 0;
+    const let hooks = logging.hooks();
+    const adr before = hooks.get("beforeMeta").expect("before hook");
+    const adr after = hooks.get("afterMeta").expect("after hook");
+    const let tags = new vector::<uni_string>();
+    tags.push_back(logging.INFO());
+    tags.push_back(logging.DYNAMIC());
+    const uni_string rawFirst = new uni_string("GET /test HTTP/1.1\r\nX-Flat-Log-Request-Id:client-value\r\n\r\n");
+    const let first = new HTTPMessage(rawFirst, true);
+    const uni_string rawSecond = new uni_string("GET /test HTTP/1.1\r\n\r\n");
+    const let second = new HTTPMessage(rawSecond, true);
+    const let response = new HTTPResponse("", "200", "OK");
+    before(NULL, first, tags);
+    const uni_string firstId = first.getHeader("X-Flat-Log-Request-Id").expect("first ID");
+    assert(firstId.len() == 36, "request ID is a UUID");
+    assert(firstId.at(14) == '4', "request ID is UUIDv4");
+    before(NULL, second, tags);
+    const uni_string secondId = second.getHeader("X-Flat-Log-Request-Id").expect("second ID");
+    assert(firstId.equals(secondId) == false, "requests have different IDs");
+    after(NULL, first, response, tags);
+    after(NULL, second, response, tags);
+    const let noTags = new vector::<uni_string>();
+    const uni_string rawQuiet = new uni_string("GET /quiet HTTP/1.1\r\n\r\n");
+    const let unlogged = new HTTPMessage(rawQuiet, true);
+    before(NULL, unlogged, noTags);
+    assert(unlogged.getHeader("X-Flat-Log-Request-Id").isNone(), "untagged requests get no ID");
+    return 0;
 };
